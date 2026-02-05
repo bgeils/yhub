@@ -32,10 +32,35 @@ export const $redisMessage = s.$union($redisUpdateMessage, $redisAwarenessMessag
 export const parseRedisMessage = m => decoding.readAny(decoding.createDecoder(m))
 
 /**
+ * Sanitize an object to remove circular references before encoding.
+ * @param {any} obj
+ * @param {WeakSet<object>} [seen]
+ * @return {any}
+ */
+export const sanitizeForEncoding = (obj, seen = new WeakSet()) => {
+  if (obj === null || obj === undefined) return obj
+  if (typeof obj !== 'object') return obj
+  if (obj instanceof Uint8Array) return obj
+  if (seen.has(obj)) {
+    console.warn('Circular reference detected in message, skipping')
+    return null
+  }
+  seen.add(obj)
+  if (Array.isArray(obj)) {
+    return obj.map(item => sanitizeForEncoding(item, seen))
+  }
+  const result = {}
+  for (const key of Object.keys(obj)) {
+    result[key] = sanitizeForEncoding(obj[key], seen)
+  }
+  return result
+}
+
+/**
  * @param {RedisMessage} m
  * @return {Uint8Array}
  */
-export const encodeRedisMessage = m => encoding.encode(encoder => encoding.writeAny(encoder, m))
+export const encodeRedisMessage = m => encoding.encode(encoder => encoding.writeAny(encoder, sanitizeForEncoding(m)))
 
 export const redisUrl = env.ensureConf('valkey')
 

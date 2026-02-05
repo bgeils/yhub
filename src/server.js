@@ -366,7 +366,7 @@ export const createYWebsocketServer = async ({
       })
     }
     const encoder = encoding.createEncoder()
-    encoding.writeAny(encoder, activityResult)
+    encoding.writeAny(encoder, api.sanitizeForEncoding(activityResult))
     const responseData = encoding.toUint8Array(encoder)
     if (!aborted) {
       res.cork(() => {
